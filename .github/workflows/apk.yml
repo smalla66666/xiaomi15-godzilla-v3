@@ -1,0 +1,67 @@
+{
+"name": "Build Xiaomi 15 Godzilla 365 APK",
+"on": {
+"push": {
+"branches": ["main", "master"]
+},
+"workflow_dispatch": {}
+},
+"permissions": {
+"contents": "write"
+},
+"jobs": {
+"build-apk": {
+"runs-on": "ubuntu-latest",
+"steps": [
+{
+"name": "Checkout",
+"uses": "actions/checkout@v4"
+},
+{
+"name": "Setup JDK 17",
+"uses": "actions/setup-java@v4",
+"with": {
+"distribution": "temurin",
+"java-version": "17"
+}
+},
+{
+"name": "Setup Gradle 8.7",
+"uses": "gradle/actions/setup-gradle@v4",
+"with": {
+"gradle-version": "8.7"
+}
+},
+{
+"name": "Generate Android Project",
+"run": "node gen.js"
+},
+{
+"name": "Accept Android Licenses",
+"run": "(yes || true) | ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true"
+},
+{
+"name": "Build Debug APK",
+"run": "gradle assembleDebug --no-daemon --stacktrace && cp app/build/outputs/apk/debug/app-debug.apk Xiaomi15-Godzilla365-Widget.apk && ls -lh Xiaomi15-Godzilla365-Widget.apk"
+},
+{
+"name": "Upload APK Artifact",
+"uses": "actions/upload-artifact@v4",
+"with": {
+"name": "Xiaomi15-Godzilla365-Widget-APK",
+"path": "Xiaomi15-Godzilla365-Widget.apk",
+"retention-days": 90
+}
+},
+{
+"name": "Publish Direct APK Release",
+"continue-on-error": true,
+"env": {
+"GH_TOKEN": "{{ secrets.GITHUB_TOKEN }}"
+},
+"run": "gh release create apk-v${{ github.run_number }} Xiaomi15-Godzilla365-Widget.apk --title 'Xiaomi 15 Godzilla 365 Widget v${{ github.run_number }}' --notes 'Direct APK download for Xiaomi 15'"
+}
+]
+}
+}
+}
